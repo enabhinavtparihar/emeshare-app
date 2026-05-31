@@ -1,0 +1,874 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Emergency Share - Command Dashboard</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Leaflet CSS & JS CDN for Interactive Map -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+</head>
+<body id="app-body" class="bg-slate-900 text-slate-100 min-h-screen flex flex-col md:flex-row font-sans overflow-x-hidden transition-colors duration-200">
+
+    <!-- Sidebar / Bottom Navigation Bar -->
+    <nav class="bg-slate-950 border-b md:border-b-0 md:border-r border-slate-800 w-full md:w-64 flex flex-row md:flex-col justify-between p-2 md:p-6 fixed bottom-0 md:relative z-[1000] shadow-xl md:h-screen">
+        <!-- Logo (Hidden on mobile) -->
+        <div class="hidden md:flex items-center space-x-3 mb-8">
+            <span class="bg-red-600 text-white font-bold px-2 py-1 rounded text-xs animate-pulse">SOS</span>
+            <span class="text-lg font-extrabold tracking-tight">Emergency Share</span>
+        </div>
+
+        <!-- Navigation Buttons -->
+        <div class="flex flex-row md:flex-col justify-around md:justify-start w-full md:space-y-3">
+            <button onclick="switchTab('home')" id="btn-tab-home" class="flex flex-col md:flex-row items-center space-y-1 md:space-y-0 md:space-x-3 text-blue-500 bg-slate-900 px-3 py-2 rounded-xl transition duration-150 flex-1 md:flex-initial text-center md:text-left justify-center md:justify-start">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+                <span class="text-xs md:text-sm font-medium">Home</span>
+            </button>
+
+            <button onclick="switchTab('ai')" id="btn-tab-ai" class="flex flex-col md:flex-row items-center space-y-1 md:space-y-0 md:space-x-3 text-slate-400 hover:text-slate-100 hover:bg-slate-900/30 px-3 py-2 rounded-xl transition duration-150 flex-1 md:flex-initial text-center md:text-left justify-center md:justify-start">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/></svg>
+                <span class="text-xs md:text-sm font-medium">AI Support</span>
+            </button>
+
+            <button onclick="switchTab('activity')" id="btn-tab-activity" class="flex flex-col md:flex-row items-center space-y-1 md:space-y-0 md:space-x-3 text-slate-400 hover:text-slate-100 hover:bg-slate-900/30 px-3 py-2 rounded-xl transition duration-150 flex-1 md:flex-initial text-center md:text-left justify-center md:justify-start">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 002 2h2a2 2 0 002-2z"/></svg>
+                <span class="text-xs md:text-sm font-medium">Activity</span>
+            </button>
+
+            <button onclick="switchTab('profile')" id="btn-tab-profile" class="flex flex-col md:flex-row items-center space-y-1 md:space-y-0 md:space-x-3 text-slate-400 hover:text-slate-100 hover:bg-slate-900/30 px-3 py-2 rounded-xl transition duration-150 flex-1 md:flex-initial text-center md:text-left justify-center md:justify-start">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+                <span class="text-xs md:text-sm font-medium">Profile</span>
+            </button>
+        </div>
+
+        <!-- Connection status indicator (Hidden on mobile) -->
+        <div class="hidden md:block text-xs text-slate-500 mt-auto border-t border-slate-800 pt-4">
+            <span class="text-green-400">●</span> Status: Simulated Operational
+        </div>
+    </nav>
+
+    <!-- Main Workspace Container -->
+    <main class="flex-1 p-4 md:p-6 pb-24 md:pb-6 overflow-y-auto h-screen">
+
+        <!-- ==================== HOME TAB VIEW ==================== -->
+        <div id="tab-home-container" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <!-- Left Pane: Manual Trigger & Incidents list -->
+            <div class="lg:col-span-4 flex flex-col space-y-6">
+                <!-- Mobile Simulator Trigger -->
+                <section class="bg-slate-950 p-4 rounded-xl border border-slate-800 shadow-md">
+                    <h3 class="text-sm font-semibold text-blue-400 mb-3 tracking-wide uppercase">Simulate Mobile SOS Trigger</h3>
+                    <form id="sos-form" class="space-y-3">
+                        <div>
+                            <label class="block text-xs text-slate-400 mb-1">User Name</label>
+                            <input type="text" id="sos-user" value="Keshav Thakur" class="w-full bg-slate-900 border border-slate-800 rounded px-3 py-1.5 text-sm text-slate-200 focus:outline-none focus:border-blue-500" required>
+                        </div>
+                        <div>
+                            <label class="block text-xs text-slate-400 mb-1">Emergency context or speech</label>
+                            <textarea id="sos-text" placeholder="e.g., I suspect severe chest pain, breathing difficulty..." class="w-full h-16 bg-slate-900 border border-slate-800 rounded px-3 py-1.5 text-sm text-slate-200 focus:outline-none focus:border-blue-500 resize-none" required></textarea>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="block text-xs text-slate-400 mb-1">Latitude</label>
+                                <input type="number" id="sos-lat" step="0.0001" value="40.7128" class="w-full bg-slate-900 border border-slate-800 rounded px-3 py-1.5 text-sm text-slate-200 focus:outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs text-slate-400 mb-1">Longitude</label>
+                                <input type="number" id="sos-lon" step="0.0001" value="-74.0060" class="w-full bg-slate-900 border border-slate-800 rounded px-3 py-1.5 text-sm text-slate-200 focus:outline-none">
+                            </div>
+                        </div>
+                        <button type="submit" class="w-full bg-red-600 hover:bg-red-500 text-white font-semibold py-2 rounded text-sm transition shadow-md">
+                            Trigger Mock SOS
+                        </button>
+                    </form>
+                </section>
+
+                <!-- Incident Queue -->
+                <section class="flex-1 flex flex-col space-y-3">
+                    <div class="flex justify-between items-center">
+                        <h2 class="text-base font-semibold tracking-wide">Incident Queue</h2>
+                        <span id="active-count" class="bg-slate-800 text-slate-400 text-xs px-2.5 py-0.5 rounded-full font-medium">2 Active</span>
+                    </div>
+                    <div id="incident-list" class="space-y-3 overflow-y-auto max-h-[300px] lg:max-h-[calc(100vh-530px)] pr-1"></div>
+                </section>
+            </div>
+
+            <!-- Right Pane: Interactive Map & Live Actions -->
+            <div class="lg:col-span-8 flex flex-col space-y-6">
+                <section class="bg-slate-950 p-3 rounded-xl border border-slate-800 shadow-md">
+                    <div class="flex items-center justify-between mb-2 px-1">
+                        <h2 class="text-sm font-semibold tracking-wide text-slate-300">Live Dynamic Mapping (Telemetry Layer)</h2>
+                        <span id="tracking-status" class="text-xs text-slate-500 font-mono">No active target</span>
+                    </div>
+                    <div id="map" class="h-[300px] md:h-[400px] w-full rounded-lg"></div>
+                </section>
+
+                <section class="bg-slate-950 p-5 rounded-xl border border-slate-800 flex flex-col sm:flex-row justify-between gap-6">
+                    <div class="flex-1">
+                        <div class="flex items-center space-x-2 mb-3">
+                            <span class="bg-blue-900 text-blue-300 text-xs font-bold px-2 py-0.5 rounded">AI DECISION HELPER</span>
+                            <h4 class="font-bold text-slate-300 text-sm">Real-Time Threat Intelligence Summary</h4>
+                        </div>
+                        <p id="ai-summary" class="text-sm text-slate-400 leading-relaxed min-h-[50px]">
+                            Select or trigger an active emergency from the system board to initialize geo-spatial tracking loops and review the automated AI triage classification.
+                        </p>
+                    </div>
+                    <div class="flex flex-col justify-end space-y-2 sm:min-w-[180px]">
+                        <button id="btn-dispatch" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-semibold text-sm py-2 rounded transition shadow-md disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+                            Deploy First Responders
+                        </button>
+                        <button id="btn-resolve" class="w-full bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold text-sm py-2 rounded transition border border-slate-700 disabled:opacity-50" disabled>
+                            Resolve Incident
+                        </button>
+                    </div>
+                </section>
+            </div>
+        </div>
+
+        <!-- ==================== AI SUPPORT TAB VIEW ==================== -->
+        <div id="tab-ai-container" class="hidden max-w-4xl mx-auto space-y-6">
+            <header class="border-b border-slate-800 pb-4">
+                <h2 class="text-xl font-bold">AI Support & First Aid Guide</h2>
+                <p class="text-sm text-slate-400">Interact with our dynamic emergency chatbot designed to assist with critical procedures and safety directions.</p>
+            </header>
+
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-6">
+                <!-- Preset Helper Prompts (Quick Triage) -->
+                <div class="md:col-span-4 space-y-3">
+                    <h3 class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Fast Search Topics</h3>
+                    <button onclick="askAIAssistant('cpr')" class="w-full text-left bg-slate-950 hover:bg-slate-900 border border-slate-800 p-3 rounded-lg transition text-xs flex justify-between items-center">
+                        <span>Cardiopulmonary Resuscitation (CPR)</span>
+                        <span class="text-slate-500">→</span>
+                    </button>
+                    <button onclick="askAIAssistant('burns')" class="w-full text-left bg-slate-950 hover:bg-slate-900 border border-slate-800 p-3 rounded-lg transition text-xs flex justify-between items-center">
+                        <span>First Degree & Deep Burns</span>
+                        <span class="text-slate-500">→</span>
+                    </button>
+                    <button onclick="askAIAssistant('stroke')" class="w-full text-left bg-slate-950 hover:bg-slate-900 border border-slate-800 p-3 rounded-lg transition text-xs flex justify-between items-center">
+                        <span>Recognize Stroke (F.A.S.T.)</span>
+                        <span class="text-slate-500">→</span>
+                    </button>
+                </div>
+
+                <!-- Chat Box Dashboard -->
+                <div class="md:col-span-8 bg-slate-950 rounded-xl border border-slate-800 flex flex-col h-[450px] shadow-lg">
+                    <div class="p-3 border-b border-slate-800 flex justify-between items-center">
+                        <span class="text-xs font-bold text-blue-400">Emergency AI Assistant Engine</span>
+                        <button onclick="clearChat()" class="text-[10px] text-slate-500 hover:text-slate-300">Reset Chat</button>
+                    </div>
+                    <div id="ai-chat-output" class="flex-1 p-4 overflow-y-auto space-y-4 text-sm">
+                        <div class="bg-slate-900 p-3 rounded-lg max-w-[85%] text-slate-300">
+                            <strong>AI Companion:</strong> I can provide step-by-step guidance for accidents, injuries, or hazardous environments. Select an action item or ask questions freely below.
+                        </div>
+                    </div>
+                    <div id="chat-typing-indicator" class="hidden px-4 py-2 text-xs text-slate-500">
+                        AI is compiling emergency response steps...
+                    </div>
+                    <div class="p-3 border-t border-slate-800 flex gap-2">
+                        <input type="text" id="ai-chat-input" placeholder="e.g. How do I stop deep bleeding?" class="flex-1 bg-slate-900 border border-slate-800 rounded-lg px-4 py-2 text-sm text-slate-100 focus:outline-none focus:border-blue-500" onkeydown="if(event.key === 'Enter') handleUserChat()">
+                        <button onclick="handleUserChat()" class="bg-blue-600 hover:bg-blue-500 text-white font-semibold text-sm px-4 py-2 rounded-lg transition">Send</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== ACTIVITY TAB VIEW ==================== -->
+        <div id="tab-activity-container" class="hidden max-w-4xl mx-auto space-y-6">
+            <header class="border-b border-slate-800 pb-4">
+                <h2 class="text-xl font-bold">Activity, Contacts & Live Sharing</h2>
+                <p class="text-sm text-slate-400">Configure emergency phone logs and trigger real-time simulated coordinates tracking broadcasts to primary contacts.</p>
+            </header>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Column 1: Contacts Configuration Panel -->
+                <div class="bg-slate-950 p-6 rounded-xl border border-slate-800 flex flex-col justify-between shadow-md">
+                    <div>
+                        <h3 class="font-bold text-sm text-blue-400 uppercase tracking-wider mb-4">Emergency Contacts Directory</h3>
+                        
+                        <!-- Contact Entry Form -->
+                        <div class="space-y-3 mb-6 bg-slate-900 p-3 rounded-lg border border-slate-800">
+                            <span class="text-xs font-semibold text-slate-400">Register New Contact</span>
+                            <div class="grid grid-cols-2 gap-2">
+                                <input type="text" id="contact-name" placeholder="Name" class="bg-slate-950 border border-slate-800 rounded px-2.5 py-1 text-xs text-slate-200">
+                                <input type="text" id="contact-relation" placeholder="Relation (e.g., Mother)" class="bg-slate-950 border border-slate-800 rounded px-2.5 py-1 text-xs text-slate-200">
+                            </div>
+                            <input type="text" id="contact-phone" placeholder="Phone Number" class="w-full bg-slate-950 border border-slate-800 rounded px-2.5 py-1 text-xs text-slate-200">
+                            <button onclick="addEmergencyContact()" class="w-full bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold py-1.5 rounded transition">Add Contact</button>
+                        </div>
+
+                        <!-- Contacts list display -->
+                        <div id="contacts-list" class="space-y-3 overflow-y-auto max-h-[220px] pr-1">
+                            <!-- Dynamic rendering -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Column 2: Live Location Simulation Interface -->
+                <div class="bg-slate-950 p-6 rounded-xl border border-slate-800 flex flex-col justify-between shadow-md">
+                    <div>
+                        <h3 class="font-bold text-sm text-blue-400 uppercase tracking-wider mb-2">Live Location Broadcast Simulator</h3>
+                        <p class="text-xs text-slate-400 mb-4 leading-relaxed">Broadcast encrypted live GPS tracking links to configured emergency contacts over simulated SMS or email protocols.</p>
+
+                        <div class="space-y-3">
+                            <div class="bg-slate-900 p-3 rounded border border-slate-800">
+                                <span class="block text-xs text-slate-400">Generated Active Share Link:</span>
+                                <code id="active-share-link" class="block text-xs font-mono text-green-400 bg-slate-950 p-2 mt-1 rounded break-all select-all">Select an active incident first</code>
+                            </div>
+                            
+                            <div class="grid grid-cols-2 gap-2">
+                                <button onclick="simulateShare('sms')" class="bg-slate-900 hover:bg-slate-850 border border-slate-800 text-slate-200 text-xs py-2 rounded-lg transition font-semibold">Simulate SMS Broadcast</button>
+                                <button onclick="simulateShare('email')" class="bg-slate-900 hover:bg-slate-850 border border-slate-800 text-slate-200 text-xs py-2 rounded-lg transition font-semibold">Simulate Email Send</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="border-t border-slate-850 mt-6 pt-4 text-xs text-slate-500">
+                        Broadcast features utilize integrated background tracking tasks. Coordinate updates adapt according to the refresh rate set in Profile Settings.
+                    </div>
+                </div>
+            </div>
+
+            <!-- Global Audits Log Tracker UI -->
+            <div class="bg-slate-950 rounded-xl border border-slate-800 overflow-hidden">
+                <div class="px-6 py-4 border-b border-slate-800 flex justify-between items-center">
+                    <span class="font-semibold text-sm text-slate-300">Telemetry History Logs</span>
+                </div>
+                <div id="log-list" class="divide-y divide-slate-800 max-h-[250px] overflow-y-auto text-sm"></div>
+            </div>
+        </div>
+
+        <!-- ==================== PROFILE TAB VIEW ==================== -->
+        <div id="tab-profile-container" class="hidden max-w-4xl mx-auto space-y-6">
+            <header class="border-b border-slate-800 pb-4">
+                <h2 class="text-xl font-bold">User Emergency Profile & Dashboard Configuration</h2>
+                <p class="text-sm text-slate-400">Configure personal safety attributes and customize the browser system settings.</p>
+            </header>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Profile Personal Bio Data card -->
+                <div class="bg-slate-950 p-6 rounded-xl border border-slate-800 space-y-4 shadow-md flex flex-col justify-between">
+                    <div>
+                        <h3 class="font-bold text-sm text-blue-400 uppercase tracking-wider mb-2">Emergency Medical Identity Card</h3>
+                        <div class="space-y-3">
+                            <div>
+                                <label class="block text-xs text-slate-400 mb-1">Full Name</label>
+                                <input type="text" id="profile-name" value="Madhav" class="w-full bg-slate-900 border border-slate-800 rounded px-3 py-1.5 text-sm text-slate-200 focus:outline-none focus:border-blue-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs text-slate-400 mb-1">Blood Group</label>
+                                <select id="profile-blood" class="w-full bg-slate-900 border border-slate-800 rounded px-3 py-1.5 text-sm text-slate-200 focus:outline-none">
+                                    <option>A+</option><option>A-</option><option>B+</option><option>B-</option>
+                                    <option>AB+</option><option>AB-</option><option selected>O+</option><option>O-</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs text-slate-400 mb-1">Allergies / Critical Medications</label>
+                                <textarea id="profile-medical" class="w-full h-16 bg-slate-900 border border-slate-800 rounded px-3 py-1.5 text-sm text-slate-200 focus:outline-none focus:border-blue-500 resize-none">Penicillin allergy, carrying epinephrine auto-injector.</textarea>
+                            </div>
+                        </div>
+                    </div>
+                    <button onclick="saveProfileChanges()" class="w-full mt-4 bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs py-2 rounded-lg transition shadow-md">
+                        Save Identity Data
+                    </button>
+                </div>
+
+                <!-- Custom Website Settings Panel -->
+                <div class="bg-slate-950 p-6 rounded-xl border border-slate-800 space-y-4 shadow-md">
+                    <h3 class="font-bold text-sm text-blue-400 uppercase tracking-wider">Dashboard Settings</h3>
+                    
+                    <div class="space-y-4">
+                        <!-- Theme switch selector -->
+                        <div>
+                            <label class="block text-xs text-slate-400 mb-1.5">Color Palette / Dashboard Theme</label>
+                            <div class="grid grid-cols-3 gap-2">
+                                <button onclick="setTheme('tactical')" class="bg-slate-900 border border-blue-500 text-blue-400 text-xs py-1.5 rounded font-semibold focus:outline-none">Tactical Dark</button>
+                                <button onclick="setTheme('charcoal')" class="bg-slate-900 border border-slate-800 text-slate-300 text-xs py-1.5 rounded font-semibold focus:outline-none">Charcoal Dark</button>
+                                <button onclick="setTheme('light')" class="bg-slate-900 border border-slate-800 text-slate-300 text-xs py-1.5 rounded font-semibold focus:outline-none">Light Canvas</button>
+                            </div>
+                        </div>
+
+                        <!-- Synthesized sound alert toggle -->
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <span class="block text-xs text-slate-300">Auditory Alert Pings</span>
+                                <span class="text-[10px] text-slate-500">Synthesize sound effects during critical changes</span>
+                            </div>
+                            <input type="checkbox" id="settings-audio" checked class="rounded bg-slate-900 border-slate-800 text-blue-600 focus:ring-0">
+                        </div>
+
+                        <!-- Map layer style select menu -->
+                        <div>
+                            <label class="block text-xs text-slate-400 mb-1">Base Map Provider Layer</label>
+                            <select id="settings-map-style" onchange="updateMapStyle()" class="w-full bg-slate-900 border border-slate-800 rounded px-3 py-1.5 text-sm text-slate-200 focus:outline-none">
+                                <option value="dark" selected>CartoDB Dark Matter (Tactical Dark)</option>
+                                <option value="light">CartoDB Voyager (Light Canvas)</option>
+                                <option value="osm">Standard OpenStreetMap</option>
+                            </select>
+                        </div>
+
+                        <!-- Polling refresh rate slider -->
+                        <div>
+                            <div class="flex justify-between text-xs text-slate-400 mb-1">
+                                <span>GPS Telemetry Refresh Interval</span>
+                                <span id="refresh-rate-val">3 seconds</span>
+                            </div>
+                            <input type="range" id="settings-refresh-rate" min="1" max="10" value="3" oninput="updateRefreshRate(this.value)" class="w-full accent-blue-500">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- JavaScript Navigation & Core Logic Layer -->
+    <script>
+        // Core state values
+        let map;
+        let activeMarker = null;
+        let selectedIncidentId = null;
+        let simulatedTrackingInterval = null;
+
+        // Current system settings
+        const settings = {
+            theme: "tactical",
+            audioAlerts: true,
+            mapStyle: "dark",
+            refreshRate: 3000
+        };
+
+        // Simulated emergency contacts list (Mutable array)
+        const contacts = [
+            { id: "C-01", name: "Shubham Sharma", phone: "+91 9763839820", relation: "Spouse" },
+            { id: "C-02", name: "Dr. Priyanka Parihar ", phone: "+91 7992727830", relation: "Physician" }
+        ];
+
+        // Active emergencies mock data
+        const incidents = [
+            {
+                id: "SOS-5201",
+                user: "Aman Chaudhary",
+                phone: "+91 8777382990",
+                type: "Medical Emergency (Suspected Fracture)",
+                severity: "HIGH",
+                priority_score: 7.4,
+                ai_analysis: "Context: Extreme localized pain due to a domestic slip-and-fall. Speech analyzed at normal cadence with high stress indicators. Advise: Keep limb immobilized. EMS unit 04 flagged.",
+                latitude: 40.7180,
+                longitude: -74.0080,
+                status: "Active"
+            },
+            {
+                id: "SOS-9812",
+                user: "Mohan Kumar",
+                phone: "+91 6799273790",
+                type: "Security / Threat Alert",
+                severity: "CRITICAL",
+                priority_score: 9.2,
+                ai_analysis: "Context: Intruder detected inside a commercial premises. Background analysis reports distinct distress triggers and glass breakage. Suggest: Police immediate dispatch. Instruct reporter to seek secure hiding.",
+                latitude: 40.7105,
+                longitude: -73.9995,
+                status: "Active"
+            }
+        ];
+
+        // Initial diagnostic audit logs
+        const logs = [
+            { timestamp: new Date().toLocaleTimeString(), type: 'SYSTEM', msg: 'Emergency system pipeline operational. Maps initialized.' },
+            { timestamp: new Date().toLocaleTimeString(), type: 'TELEMETRY', msg: 'SOS-5201 initialized live telemetry pinging.' },
+            { timestamp: new Date().toLocaleTimeString(), type: 'TELEMETRY', msg: 'SOS-9812 initialized live telemetry pinging.' }
+        ];
+
+        // ==================== SYSTEM GENERAL UTILITIES ====================
+
+        // Audio synthesis context generator to beep on alert changes
+        function triggerBeep() {
+            const toggleElement = document.getElementById('settings-audio');
+            const isAudioActive = toggleElement ? toggleElement.checked : settings.audioAlerts;
+            if (!isAudioActive) return;
+
+            try {
+                const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                const oscillator = audioCtx.createOscillator();
+                const gainNode = audioCtx.createGain();
+
+                oscillator.type = 'sine';
+                oscillator.frequency.setValueAtTime(800, audioCtx.currentTime); // 800Hz beep sound
+                gainNode.gain.setValueAtTime(0.08, audioCtx.currentTime); // Low volume
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(audioCtx.destination);
+                
+                oscillator.start();
+                oscillator.stop(audioCtx.currentTime + 0.12); // Short beep duration
+            } catch (err) {
+                console.warn("Unable to trigger synthesizer sound:", err);
+            }
+        }
+
+        // Dashboard Theme Color Switcher
+        function setTheme(theme) {
+            settings.theme = theme;
+            const body = document.getElementById('app-body');
+            
+            // Reset existing colors
+            body.className = "min-h-screen flex flex-col md:flex-row font-sans overflow-x-hidden transition-colors duration-200 ";
+
+            if (theme === 'tactical') {
+                body.classList.add('bg-slate-900', 'text-slate-100');
+                pushLog('SYSTEM', 'Color theme switched to: Tactical Dark Mode');
+            } else if (theme === 'charcoal') {
+                body.classList.add('bg-neutral-900', 'text-neutral-100');
+                pushLog('SYSTEM', 'Color theme switched to: Charcoal Mode');
+            } else if (theme === 'light') {
+                body.classList.add('bg-slate-100', 'text-slate-900');
+                pushLog('SYSTEM', 'Color theme switched to: Light Canvas Mode');
+            }
+        }
+
+        // Tab selection controller (SPA)
+        function switchTab(tabId) {
+            const tabs = ['home', 'ai', 'activity', 'profile'];
+            
+            tabs.forEach(t => {
+                const container = document.getElementById(`tab-${t}-container`);
+                if (container) {
+                    if (t === tabId) {
+                        container.classList.remove('hidden');
+                    } else {
+                        container.classList.add('hidden');
+                    }
+                }
+
+                const btn = document.getElementById(`btn-tab-${t}`);
+                if (btn) {
+                    if (t === tabId) {
+                        btn.className = "flex flex-col md:flex-row items-center space-y-1 md:space-y-0 md:space-x-3 text-blue-500 bg-slate-900 px-3 py-2 rounded-xl transition duration-150 flex-1 md:flex-initial text-center md:text-left justify-center md:justify-start";
+                    } else {
+                        btn.className = "flex flex-col md:flex-row items-center space-y-1 md:space-y-0 md:space-x-3 text-slate-400 hover:text-slate-100 hover:bg-slate-900/30 px-3 py-2 rounded-xl transition duration-150 flex-1 md:flex-initial text-center md:text-left justify-center md:justify-start";
+                    }
+                }
+            });
+
+            // Adjust Leaflet map display bounds on canvas resize
+            if (tabId === 'home' && map) {
+                setTimeout(() => map.invalidateSize(), 150);
+            }
+        }
+
+        // Initialize Map
+        function initializeMap() {
+            map = L.map('map').setView([40.7128, -74.0060], 14);
+            updateMapStyle();
+        }
+
+        // Leaflet Tile Server Swapper
+        function updateMapStyle() {
+            const selectValue = document.getElementById('settings-map-style').value;
+            let tileUrl = 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'; // default
+
+            if (selectValue === 'light') {
+                tileUrl = 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png';
+            } else if (selectValue === 'osm') {
+                tileUrl = 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
+            }
+
+            // Remove existing map layer if exists
+            map.eachLayer(function (layer) {
+                map.removeLayer(layer);
+            });
+
+            L.tileLayer(tileUrl, {
+                attribution: '&copy; OpenStreetMap contributors &copy; CARTO'
+            }).addTo(map);
+
+            if (activeMarker) {
+                activeMarker.addTo(map);
+            }
+        }
+
+        // Telemetry GPS polling interval modifier
+        function updateRefreshRate(value) {
+            document.getElementById('refresh-rate-val').innerText = `${value} seconds`;
+            settings.refreshRate = value * 1000;
+            
+            // Re-initialize tracking cycle with the updated timeout
+            if (selectedIncidentId) {
+                const inc = incidents.find(i => i.id === selectedIncidentId);
+                if (inc) startTelemetrySimulation(inc);
+            }
+            pushLog('TELEMETRY', `GPS polling refresh interval set to ${value} seconds.`);
+        }
+
+        // Audits log formatter
+        function pushLog(type, msg) {
+            logs.unshift({
+                timestamp: new Date().toLocaleTimeString(),
+                type: type.toUpperCase(),
+                msg: msg
+            });
+            renderLogs();
+        }
+
+        function renderLogs() {
+            const container = document.getElementById('log-list');
+            if (!container) return;
+            container.innerHTML = '';
+
+            logs.forEach(log => {
+                let badgeColor = 'bg-slate-800 text-slate-300';
+                if (log.type === 'ALERT') badgeColor = 'bg-red-950 text-red-400';
+                if (log.type === 'AI') badgeColor = 'bg-blue-950 text-blue-400';
+                if (log.type === 'DISPATCH') badgeColor = 'bg-emerald-950 text-emerald-400';
+
+                const row = document.createElement('div');
+                row.className = 'px-6 py-3 flex items-start gap-4';
+                row.innerHTML = `
+                    <span class="text-xs font-mono text-slate-500 whitespace-nowrap">${log.timestamp}</span>
+                    <span class="text-[10px] font-bold px-2 py-0.5 rounded whitespace-nowrap ${badgeColor}">${log.type}</span>
+                    <p class="text-xs text-slate-300 leading-relaxed">${log.msg}</p>
+                `;
+                container.appendChild(row);
+            });
+        }
+
+        // ==================== HOME VIEW LOGIC ====================
+
+        // Client-Side AI Emergency Parser
+        function runMockAI(text) {
+            const input = text.toLowerCase();
+            let category = "General Emergency";
+            let severity = "MEDIUM";
+            let score = 5.0;
+            let recommendations = "";
+
+            if (input.includes("fire") || input.includes("smoke") || input.includes("burning")) {
+                category = "Fire Hazards";
+                severity = "HIGH";
+                score = 8.5;
+                recommendations = "Heavy smoke or fire indicated. Dispatch Fire Response Unit. Instruction to reporter: Evacuate structure instantly, remain low under smoke, do not use elevators.";
+            } else if (input.includes("crash") || input.includes("accident") || input.includes("wreck")) {
+                category = "Road Collision / Accident";
+                severity = "HIGH";
+                score = 7.8;
+                recommendations = "Impact coordinates processed. Potential vehicle entrapment and multi-vehicle risk. Alert highway patrol and closest trauma paramedics.";
+            } else if (input.includes("breath") || input.includes("chest") || input.includes("stroke") || input.includes("heart") || input.includes("bleeding") || input.includes("injury")) {
+                category = "Medical Distress";
+                severity = "CRITICAL";
+                score = 9.4;
+                recommendations = "Critical vital risk detected. Dispatch high-priority EMS/Ambulance immediately. Instructions: Check airway, keep warm, apply localized direct pressure to active lacerations.";
+            } else if (input.includes("intruder") || input.includes("gun") || input.includes("weapon") || input.includes("fight") || input.includes("stolen") || input.includes("theft")) {
+                category = "Law Enforcement Threat";
+                severity = "CRITICAL";
+                score = 9.0;
+                recommendations = "Active safety or security threat reported. Triggering Police Command Center dispatch. Instruction to reporter: Do not engage suspects, stay silent, hide.";
+            } else {
+                recommendations = "General emergency flagged. Direct phone-line verification recommended to qualify threat environment and priority allocation.";
+            }
+
+            return { category, severity, score, recommendations };
+        }
+
+        function renderIncidents() {
+            const container = document.getElementById('incident-list');
+            container.innerHTML = '';
+
+            incidents.forEach(inc => {
+                const isSelected = inc.id === selectedIncidentId;
+                const severityColor = inc.severity === 'CRITICAL' ? 'bg-red-600 text-white' : 'bg-yellow-600 text-slate-900';
+                const selectStyle = isSelected ? 'border-blue-500 bg-slate-900' : 'border-slate-800 bg-slate-950';
+
+                const card = document.createElement('div');
+                card.className = `${selectStyle} border p-4 rounded-xl cursor-pointer hover:border-blue-500 transition shadow-sm flex flex-col justify-between space-y-3`;
+                card.onclick = () => handleSelectIncident(inc.id);
+
+                card.innerHTML = `
+                    <div class="flex justify-between items-start">
+                        <div class="space-y-1">
+                            <div class="flex items-center space-x-2">
+                                <span class="text-xs font-mono text-slate-500">${inc.id}</span>
+                                <span class="text-xs px-2 py-0.5 rounded font-black tracking-wide ${severityColor}">${inc.severity}</span>
+                                <span class="text-xs bg-slate-800 text-slate-300 px-2 py-0.5 rounded">Score: ${inc.priority_score}</span>
+                            </div>
+                            <h4 class="font-bold text-slate-200 text-sm">${inc.type}</h4>
+                        </div>
+                        <span class="text-[10px] uppercase font-bold tracking-wider ${inc.status === 'Resolved' ? 'text-slate-500' : 'text-emerald-400 animate-pulse'}">${inc.status}</span>
+                    </div>
+                    <div class="text-xs text-slate-400 flex justify-between">
+                        <span>Reporter: ${inc.user}</span>
+                        <span>Tracking GPS</span>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+
+            const activeCount = incidents.filter(i => i.status === 'Active').length;
+            document.getElementById('active-count').innerText = `${activeCount} Active`;
+        }
+
+        function handleSelectIncident(id) {
+            selectedIncidentId = id;
+            renderIncidents();
+
+            const inc = incidents.find(i => i.id === id);
+            if (!inc) return;
+
+            map.setView([inc.latitude, inc.longitude], 15);
+            if (activeMarker) map.removeLayer(activeMarker);
+
+            activeMarker = L.marker([inc.latitude, inc.longitude]).addTo(map)
+                .bindPopup(`<b>${inc.user}</b><br>${inc.type}`)
+                .openPopup();
+
+            document.getElementById('ai-summary').innerText = inc.ai_analysis;
+            document.getElementById('tracking-status').innerText = `Active Session: ${inc.id} | ${inc.latitude.toFixed(5)}, ${inc.longitude.toFixed(5)}`;
+            document.getElementById('active-share-link').innerText = `https://emergency-share.io/live/${inc.id}?lat=${inc.latitude.toFixed(4)}&lon=${inc.longitude.toFixed(4)}`;
+
+            document.getElementById('btn-dispatch').disabled = false;
+            document.getElementById('btn-resolve').disabled = false;
+
+            startTelemetrySimulation(inc);
+            pushLog('AI', `Loaded intelligence report for ${id}. Priority Score: ${inc.priority_score}`);
+        }
+
+        function startTelemetrySimulation(inc) {
+            if (simulatedTrackingInterval) {
+                clearInterval(simulatedTrackingInterval);
+            }
+
+            simulatedTrackingInterval = setInterval(() => {
+                if (inc.status === 'Resolved') return;
+
+                inc.latitude += (Math.random() - 0.5) * 0.0003;
+                inc.longitude += (Math.random() - 0.5) * 0.0003;
+
+                if (activeMarker && selectedIncidentId === inc.id) {
+                    activeMarker.setLatLng([inc.latitude, inc.longitude]);
+                    document.getElementById('tracking-status').innerText = `Live Stream: ${inc.id} | ${inc.latitude.toFixed(5)}, ${inc.longitude.toFixed(5)}`;
+                    document.getElementById('active-share-link').innerText = `https://emergency-share.io/live/${inc.id}?lat=${inc.latitude.toFixed(4)}&lon=${inc.longitude.toFixed(4)}`;
+                }
+            }, settings.refreshRate);
+        }
+
+        document.getElementById('sos-form').addEventListener('submit', function (e) {
+            e.preventDefault();
+
+            const user = document.getElementById('sos-user').value;
+            const text = document.getElementById('sos-text').value;
+            const lat = parseFloat(document.getElementById('sos-lat').value) || 40.7128;
+            const lon = parseFloat(document.getElementById('sos-lon').value) || -74.0060;
+
+            const ai = runMockAI(text);
+            const id = `SOS-${Math.floor(1000 + Math.random() * 9000)}`;
+
+            const newIncident = {
+                id: id,
+                user: user,
+                phone: "+1 (555) " + Math.floor(100 + Math.random() * 900) + "-9921",
+                type: ai.category,
+                severity: ai.severity,
+                priority_score: ai.score,
+                ai_analysis: `Context: ${text}. Suggested Actions: ${ai.recommendations}`,
+                latitude: lat,
+                longitude: lon,
+                status: "Active"
+            };
+
+            incidents.unshift(newIncident);
+            document.getElementById('sos-text').value = '';
+            
+            triggerBeep();
+            pushLog('ALERT', `Emergency SOS Triggered: ${id}. Dispatched alerts to ${contacts.length} emergency contacts.`);
+            handleSelectIncident(id);
+        });
+
+        document.getElementById('btn-dispatch').addEventListener('click', function() {
+            const inc = incidents.find(i => i.id === selectedIncidentId);
+            if (inc) {
+                alert(`Deploying emergency vehicles and responders to coordinates: [${inc.latitude.toFixed(4)}, ${inc.longitude.toFixed(4)}] for ${inc.user}.`);
+                pushLog('DISPATCH', `Dispatched emergency units to user ${inc.user} (${inc.id}) coordinates: [${inc.latitude.toFixed(4)}, ${inc.longitude.toFixed(4)}].`);
+            }
+        });
+
+        document.getElementById('btn-resolve').addEventListener('click', function() {
+            const inc = incidents.find(i => i.id === selectedIncidentId);
+            if (inc) {
+                inc.status = 'Resolved';
+                renderIncidents();
+                alert(`Incident ${inc.id} marked as RESOLVED.`);
+                pushLog('SYSTEM', `Incident ${inc.id} marked resolved. Caching history.`);
+
+                document.getElementById('tracking-status').innerText = "Session complete";
+                document.getElementById('active-share-link').innerText = "Select an active incident first";
+                document.getElementById('btn-dispatch').disabled = true;
+                document.getElementById('btn-resolve').disabled = true;
+                if (simulatedTrackingInterval) clearInterval(simulatedTrackingInterval);
+            }
+        });
+
+        // ==================== AI CHATBOT LOGIC ====================
+
+        function askAIAssistant(topic) {
+            const chatOutput = document.getElementById('ai-chat-output');
+            let text = "";
+            let response = "";
+
+            if (topic === 'cpr') {
+                text = "Explain Cardiopulmonary Resuscitation (CPR)";
+                response = "<strong>CPR GUIDELINES:</strong><br>1. Confirm victim is unresponsive and not breathing.<br>2. Position hands in center of chest and push hard/fast (100-120 compressions per minute).<br>3. After 30 compressions, provide 2 breaths (if trained). Repeat cycle continuously.";
+            } else if (topic === 'burns') {
+                text = "Explain Fire Burn Treatment";
+                response = "<strong>BURN TREATMENT:</strong><br>1. Run cool water over area for 10-20 minutes. Do not use ice.<br>2. Gently remove jewelry/tight clothing before swelling sets in.<br>3. Do not open blisters. Cover loosely with clean, non-stick dressing.";
+            } else if (topic === 'stroke') {
+                text = "Identify Stroke Symptoms";
+                response = "<strong>STROKE DIAGNOSIS (F.A.S.T.):</strong><br>1. <b>Face:</b> Does one side droop when smiling?<br>2. <b>Arms:</b> Does one arm drift downward when raised?<br>3. <b>Speech:</b> Are words slurred or unusual?<br>4. <b>Time:</b> Note exact onset time and dispatch medical support instantly.";
+            }
+
+            chatOutput.innerHTML += `<div class="bg-blue-950/40 p-3 rounded-lg max-w-[85%] ml-auto text-slate-300"><strong>User:</strong> ${text}</div>`;
+            showTypingIndicator(response);
+        }
+
+        function handleUserChat() {
+            const input = document.getElementById('ai-chat-input');
+            const query = input.value.trim();
+            if (!query) return;
+
+            const chatOutput = document.getElementById('ai-chat-output');
+            chatOutput.innerHTML += `<div class="bg-blue-950/40 p-3 rounded-lg max-w-[85%] ml-auto text-slate-300"><strong>User:</strong> ${query}</div>`;
+            input.value = '';
+
+            const aiAnalysis = runMockAI(query);
+            const response = `<strong>AI Engine Analysis:</strong><br>Based on query parameters, threat classified as: <b>${aiAnalysis.category}</b> (Triage: ${aiAnalysis.severity}).<br><br><b>Guidance Recommendation:</b><br>${aiAnalysis.recommendations}`;
+
+            showTypingIndicator(response);
+        }
+
+        function showTypingIndicator(completionText) {
+            const indicator = document.getElementById('chat-typing-indicator');
+            const chatOutput = document.getElementById('ai-chat-output');
+
+            indicator.classList.remove('hidden');
+            chatOutput.scrollTop = chatOutput.scrollHeight;
+
+            setTimeout(() => {
+                indicator.classList.add('hidden');
+                chatOutput.innerHTML += `<div class="bg-slate-900 p-3 rounded-lg max-w-[85%] text-slate-300">${completionText}</div>`;
+                chatOutput.scrollTop = chatOutput.scrollHeight;
+                triggerBeep();
+            }, 1000);
+        }
+
+        function clearChat() {
+            document.getElementById('ai-chat-output').innerHTML = `
+                <div class="bg-slate-900 p-3 rounded-lg max-w-[85%] text-slate-300">
+                    <strong>AI Companion:</strong> Chat memory cleared. I can provide instructions for various safety threat categories or medical incidents. Please ask your question below.
+                </div>`;
+            pushLog('SYSTEM', 'AI Chatbot conversation history reset.');
+        }
+
+        // ==================== ACTIVITY & CONTACTS VIEW LOGIC ====================
+
+        function addEmergencyContact() {
+            const name = document.getElementById('contact-name').value.trim();
+            const phone = document.getElementById('contact-phone').value.trim();
+            const relation = document.getElementById('contact-relation').value.trim();
+
+            if (!name || !phone || !relation) {
+                alert("Please fill in all contact details.");
+                return;
+            }
+
+            const id = `C-0${contacts.length + 1}`;
+            contacts.push({ id, name, phone, relation });
+            
+            // Clear inputs
+            document.getElementById('contact-name').value = '';
+            document.getElementById('contact-phone').value = '';
+            document.getElementById('contact-relation').value = '';
+
+            renderContacts();
+            pushLog('SYSTEM', `Emergency contact registered: ${name} (${relation}).`);
+        }
+
+        function removeContact(id) {
+            const index = contacts.findIndex(c => c.id === id);
+            if (index > -1) {
+                const name = contacts[index].name;
+                contacts.splice(index, 1);
+                renderContacts();
+                pushLog('SYSTEM', `Emergency contact removed: ${name}.`);
+            }
+        }
+
+        function renderContacts() {
+            const container = document.getElementById('contacts-list');
+            if (!container) return;
+            container.innerHTML = '';
+
+            if (contacts.length === 0) {
+                container.innerHTML = `<span class="text-xs text-slate-500">No emergency contacts configured yet.</span>`;
+                return;
+            }
+
+            contacts.forEach(c => {
+                const card = document.createElement('div');
+                card.className = "bg-slate-900 border border-slate-800 p-3 rounded flex justify-between items-center text-xs";
+                card.innerHTML = `
+                    <div>
+                        <strong class="text-slate-200 block">${c.name} (${c.relation})</strong>
+                        <span class="text-slate-400 font-mono">${c.phone}</span>
+                    </div>
+                    <button onclick="removeContact('${c.id}')" class="text-red-500 hover:text-red-400 font-bold px-2">Remove</button>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function simulateShare(channel) {
+            const inc = incidents.find(i => i.id === selectedIncidentId);
+            if (!inc) {
+                alert("Please select an active incident from the incident list on the Home screen to share live tracking data.");
+                return;
+            }
+
+            if (contacts.length === 0) {
+                alert("Please register at least one Emergency Contact in the directory to simulate broadcasts.");
+                return;
+            }
+
+            const shareUrl = `https://emergency-share.io/live/${inc.id}?lat=${inc.latitude.toFixed(4)}&lon=${inc.longitude.toFixed(4)}`;
+            const payload = `EMERGENCY ALERT [${inc.type}] triggered for ${inc.user}. Track live location here: ${shareUrl}`;
+
+            if (channel === 'sms') {
+                alert(`[SMS Broadcast Simulation]\nTo: ${contacts.map(c => c.phone).join(', ')}\nMessage: ${payload}`);
+                pushLog('TELEMETRY', `Simulated SMS emergency coordinates broadcast sent to contacts: ${contacts.map(c => c.name).join(', ')}.`);
+            } else if (channel === 'email') {
+                alert(`[Email Broadcast Simulation]\nRecipients: ${contacts.map(c => c.name).join(', ')}\nBody: ${payload}`);
+                pushLog('TELEMETRY', `Simulated Email alert broadcast dispatched with GPS tracking trace link.`);
+            }
+        }
+
+        // ==================== PROFILE VIEW LOGIC ====================
+
+        function saveProfileChanges() {
+            const name = document.getElementById('profile-name').value;
+            const blood = document.getElementById('profile-blood').value;
+            const medical = document.getElementById('profile-medical').value;
+
+            // Reflect in manual trigger defaults if matching name
+            document.getElementById('sos-user').value = name;
+
+            alert("Identity profile attributes saved. Critical context will be appended to outgoing SOS payloads.");
+            pushLog('SYSTEM', `Critical medical safety profile updated. Blood group: ${blood}.`);
+        }
+
+        // Initialize App on Window Load
+        window.onload = () => {
+            initializeMap();
+            renderIncidents();
+            renderLogs();
+            renderContacts();
+        };
+    </script>
+</body>
+</html>
